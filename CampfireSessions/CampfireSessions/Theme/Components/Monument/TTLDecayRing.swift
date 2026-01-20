@@ -74,8 +74,8 @@ struct TTLDecayRing: View {
         let angle = (1.0 - progress) * .pi * 2 - .pi / 2
         let radius = size / 2 - lineWidth / 2
         return CGSize(
-            width: cos(angle) * radius,
-            height: sin(angle) * radius
+            width: CoreGraphics.cos(angle) * radius,
+            height: CoreGraphics.sin(angle) * radius
         )
     }
 }

@@ -1,0 +1,38 @@
+name: CampfireSessions
+options:
+  bundleIdPrefix: com.bobbyrathore
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "16.0"
+
+targets:
+  CampfireSessions:
+    type: application
+    platform: iOS
+    sources:
+      - path: CampfireSessions/CampfireSessions
+        excludes:
+          - "**/.DS_Store"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bobbyrathore.CampfireSessions
+        INFOPLIST_GENERATION_MODE: GeneratedFile
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        PRODUCT_NAME: "$(TARGET_NAME)"
+
+  CampfireSessionsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: CampfireSessions/CampfireSessionsTests
+        excludes:
+          - "**/.DS_Store"
+    dependencies:
+      - target: CampfireSessions
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bobbyrathore.CampfireSessionsTests
+        GENERATE_INFOPLIST_FILE: YES
