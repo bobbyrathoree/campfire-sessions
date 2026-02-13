@@ -63,9 +63,9 @@ struct LogbookState: Codable, Hashable {
 
     static let empty = LogbookState()
 
-    /// Get items in display order (creation order for MVP)
+    /// Get items in display order (Lamport insertion order from reducer)
     var displayItems: [LogbookItem] {
-        items.sorted { $0.createdAt < $1.createdAt }
+        items // Already in deterministic Lamport insertion order
     }
 
     /// Count of unchecked items

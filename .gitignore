@@ -58,3 +58,11 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/
 fastlane/test_output/
+
+# Playwright
+.playwright-mcp/
+playwright-report/
+test-results/
+
+# Screenshots
+*.png

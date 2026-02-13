@@ -30,10 +30,20 @@ final class EventStore {
         events[event.id] = event
         insertionOrder.append(event.id)
 
-        // Trim oldest if over capacity
+        // Trim oldest non-lifecycle events if over capacity
+        // TODO: M3 - Implement snapshot-based trimming for production
         while insertionOrder.count > maxCapacity {
-            let oldestID = insertionOrder.removeFirst()
-            events.removeValue(forKey: oldestID)
+            if let idx = insertionOrder.firstIndex(where: { id in
+                guard let event = events[id] else { return true }
+                return !isLifecycleEvent(event)
+            }) {
+                let removedID = insertionOrder.remove(at: idx)
+                events.removeValue(forKey: removedID)
+            } else {
+                // All events are lifecycle events - remove oldest as last resort
+                let oldestID = insertionOrder.removeFirst()
+                events.removeValue(forKey: oldestID)
+            }
         }
 
         return true
@@ -62,6 +72,15 @@ final class EventStore {
         lock.lock()
         defer { lock.unlock() }
         return events[id]
+    }
+
+    private func isLifecycleEvent(_ event: Event) -> Bool {
+        switch event.payload {
+        case .fireStarted, .fireExtended, .memberJoined, .memberLeft, .memberRenamed:
+            return true
+        default:
+            return false
+        }
     }
 
     // MARK: - Retrieval

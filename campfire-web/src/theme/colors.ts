@@ -1,0 +1,15 @@
+export const colors = {
+  peach: '#FFB5A7',
+  coral: '#F28482',
+  cream: '#FFF5EE',
+  dustyRose: '#D4A5A5',
+  mauve: '#9D8189',
+  stone: '#E8DDD4',
+  shadow: '#8B7355',
+  softSky: '#B8D4E3',
+  sparkColor: '#FFE4D6',
+  surface: '#FFF9F5',
+  success: '#9DC88D',
+  warning: '#FFCB77',
+  error: '#E07A5F',
+} as const;

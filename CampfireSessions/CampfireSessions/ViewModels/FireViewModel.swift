@@ -106,8 +106,14 @@ final class FireViewModel: ObservableObject {
     }
 
     func pauseTimer() {
-        guard let embers = fireState?.embers else { return }
-        let elapsed = embers.totalDurationSeconds - embers.remainingSeconds()
+        guard let embers = fireState?.embers, embers.isRunning else { return }
+        // TODO: M2 - Only timer starter should dispatch pause/resume for P2P determinism
+        let elapsed: Int
+        if let resumeTime = embers.lastResumeTime {
+            elapsed = embers.accumulatedElapsedSeconds + Int(Date().timeIntervalSince(resumeTime))
+        } else {
+            elapsed = embers.accumulatedElapsedSeconds
+        }
         appendEvent(payload: .timerPaused(elapsedSeconds: elapsed))
     }
 
@@ -164,7 +170,9 @@ final class FireViewModel: ObservableObject {
     // MARK: - Private Helpers
 
     private func appendEvent(payload: EventPayload) {
-        guard let fireID = fireID, var clock = clock else { return }
+        guard let fireID = fireID,
+              let memberID = localMemberID,
+              var clock = clock else { return }
 
         let timestamp = clock.tick()
         self.clock = clock
@@ -172,7 +180,7 @@ final class FireViewModel: ObservableObject {
         let event = Event(
             fireID: fireID,
             timestamp: timestamp,
-            author: localMemberID ?? MemberID(),
+            author: memberID,
             payload: payload
         )
 
@@ -196,11 +204,33 @@ final class FireViewModel: ObservableObject {
         isInFire = false
     }
 
+    func completeTimer() {
+        appendEvent(payload: .timerCompleted)
+    }
+
+    private func cleanupExpiredSparks() {
+        guard let sparks = fireState?.sparks.sparks else { return }
+        let now = Date()
+        for spark in sparks {
+            if !spark.isActive(at: now) {
+                expireSpark(spark.id)
+            }
+        }
+    }
+
     private func startTTLTimer() {
         ttlTimer?.invalidate()
         ttlTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.objectWillChange.send()
+
+                // Check if timer has completed
+                if let embers = self?.fireState?.embers, embers.isRunning, embers.remainingSeconds() <= 0 {
+                    self?.completeTimer()
+                }
+
+                // Cleanup expired sparks
+                self?.cleanupExpiredSparks()
 
                 // Check if Fire has expired
                 if let state = self?.fireState, !state.isActive() {
@@ -211,8 +241,25 @@ final class FireViewModel: ObservableObject {
     }
 
     private func handleFireExpired() {
-        // Fire has expired - could show summary, etc.
-        // For now, just mark as inactive
+        ttlTimer?.invalidate()
+        ttlTimer = nil
+
+        // Dispatch member left event before cleanup
+        if let memberID = localMemberID {
+            appendEvent(payload: .memberLeft(memberID: memberID))
+        }
+
+        // Trigger UI transition back to HomeView
+        isInFire = false
+
+        // Clear state after brief delay for UI transition
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.eventStore.clear()
+            self?.fireID = nil
+            self?.localMemberID = nil
+            self?.clock = nil
+            self?.fireState = nil
+        }
     }
 }
 

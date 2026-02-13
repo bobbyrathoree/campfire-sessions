@@ -49,6 +49,7 @@ enum EventPayload: Codable, Hashable {
     case timerPaused(elapsedSeconds: Int)
     case timerResumed(elapsedSeconds: Int)
     case timerReset
+    case timerCompleted
 
     // MARK: - Show of Hands (idempotent - keyed by memberID)
     case pollCreated(poll: Poll)

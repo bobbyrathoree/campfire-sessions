@@ -30,10 +30,17 @@ struct Poll: Codable, Hashable, Identifiable, AnonymousItem {
         isAnonymous: Bool = false,
         hasAnonymousVoting: Bool = false
     ) {
-        precondition(options.count >= 2 && options.count <= 5, "Poll must have 2-5 options")
+        // Safe option validation (no crash on malformed P2P data)
+        let safeOptions = Array(options.prefix(5))
+        let paddedOptions: [String]
+        if safeOptions.count < 2 {
+            paddedOptions = safeOptions + Array(repeating: "Option", count: 2 - safeOptions.count)
+        } else {
+            paddedOptions = safeOptions
+        }
         self.id = id
         self.question = question
-        self.options = options
+        self.options = paddedOptions
         self.createdBy = isAnonymous ? nil : createdBy
         self.createdAt = createdAt
         self.isClosed = isClosed

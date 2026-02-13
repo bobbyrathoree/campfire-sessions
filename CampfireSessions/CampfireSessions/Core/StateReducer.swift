@@ -55,6 +55,10 @@ enum StateReducer {
             guard !newState.logbookTombstones.contains(item.id) else { break }
             // Check duplicate
             guard newState.logbook.itemsByID[item.id] == nil else { break }
+            // Enforce anonymous settings
+            if item.isAnonymous && !newState.config.anonymousSettings.allowAnonymousLogbook {
+                break
+            }
 
             newState.logbook.items.append(item)
             newState.logbook.itemsByID[item.id] = item
@@ -99,6 +103,13 @@ enum StateReducer {
                 newState.embers.lastResumeTime = event.wallClock
             }
 
+        case .timerCompleted:
+            if case .running(let config) = newState.embers.timerState {
+                newState.embers.timerState = .completed(config: config)
+                newState.embers.accumulatedElapsedSeconds = config.durationSeconds
+                newState.embers.lastResumeTime = nil
+            }
+
         case .timerReset:
             newState.embers = .empty
 
@@ -108,6 +119,10 @@ enum StateReducer {
             guard !newState.pollTombstones.contains(poll.id) else { break }
             // Check duplicate
             guard newState.showOfHands.pollsByID[poll.id] == nil else { break }
+            // Enforce anonymous settings
+            if poll.isAnonymous && !newState.config.anonymousSettings.allowAnonymousPolls {
+                break
+            }
 
             newState.showOfHands.polls.append(poll)
             newState.showOfHands.pollsByID[poll.id] = poll
